@@ -1,0 +1,601 @@
+{
+  "info": {
+    "name": "Fuul Checkout API",
+    "_postman_id": "fuul-checkout-collection",
+    "description": "Manual testing collection for the Fuul NFT Marketplace checkout system.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "sessionId",
+      "value": "",
+      "type": "string",
+      "description": "Auto-populated when you run 'Create Session'."
+    }
+  ],
+  "item": [
+    {
+      "name": "Products",
+      "item": [
+        {
+          "name": "List all products",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": ["{{baseUrl}}"],
+              "path": ["products"]
+            }
+          }
+        },
+        {
+          "name": "Get product by code",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/products/APE",
+              "host": ["{{baseUrl}}"],
+              "path": ["products", "APE"]
+            }
+          }
+        },
+        {
+          "name": "Get product — 404 (unknown code)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/products/UNKNOWN",
+              "host": ["{{baseUrl}}"],
+              "path": ["products", "UNKNOWN"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Checkout",
+      "item": [
+        {
+          "name": "Create session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('sessionId', json.sessionId);",
+                  "console.log('sessionId saved:', json.sessionId);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/checkout/sessions",
+              "host": ["{{baseUrl}}"],
+              "path": ["checkout", "sessions"]
+            }
+          }
+        },
+        {
+          "name": "Scan item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productCode\": \"APE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan",
+              "host": ["{{baseUrl}}"],
+              "path": ["checkout", "sessions", "{{sessionId}}", "scan"]
+            }
+          }
+        },
+        {
+          "name": "Remove item",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/items/APE",
+              "host": ["{{baseUrl}}"],
+              "path": ["checkout", "sessions", "{{sessionId}}", "items", "APE"]
+            }
+          }
+        },
+        {
+          "name": "Get total",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/total",
+              "host": ["{{baseUrl}}"],
+              "path": ["checkout", "sessions", "{{sessionId}}", "total"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Scenarios",
+      "description": "End-to-end flows. Run each folder top-to-bottom. 'Create session' auto-saves sessionId.",
+      "item": [
+        {
+          "name": "A — No discount (139 ETH)",
+          "description": "APE + PUNK + MEEBIT — no discount applies. Expected: 139 ETH",
+          "item": [
+            {
+              "name": "A1 — Create session",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "pm.collectionVariables.set('sessionId', json.sessionId);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{baseUrl}}/checkout/sessions",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["checkout", "sessions"]
+                }
+              }
+            },
+            {
+              "name": "A2 — Scan APE",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"APE\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            },
+            {
+              "name": "A3 — Scan PUNK",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"PUNK\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            },
+            {
+              "name": "A4 — Scan MEEBIT",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"MEEBIT\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            },
+            {
+              "name": "A5 — Get total (expect 139 ETH)",
+              "request": {
+                "method": "GET",
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/total", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "total"] }
+              }
+            }
+          ]
+        },
+        {
+          "name": "B — Buy-2-get-1-free on APE (210 ETH)",
+          "description": "APE + PUNK + APE — only 2 APEs, discount not triggered. Expected: 210 ETH",
+          "item": [
+            {
+              "name": "B1 — Create session",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "pm.collectionVariables.set('sessionId', json.sessionId);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "url": { "raw": "{{baseUrl}}/checkout/sessions", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions"] }
+              }
+            },
+            {
+              "name": "B2 — Scan APE",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"APE\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            },
+            {
+              "name": "B3 — Scan PUNK",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"PUNK\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            },
+            {
+              "name": "B4 — Scan APE",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"APE\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            },
+            {
+              "name": "B5 — Get total (expect 210 ETH)",
+              "request": {
+                "method": "GET",
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/total", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "total"] }
+              }
+            }
+          ]
+        },
+        {
+          "name": "C — Bulk discount on PUNK (267 ETH)",
+          "description": "PUNK x4 + APE — 4 PUNKs trigger 20% bulk discount. Expected: 267 ETH",
+          "item": [
+            {
+              "name": "C1 — Create session",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "pm.collectionVariables.set('sessionId', json.sessionId);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "url": { "raw": "{{baseUrl}}/checkout/sessions", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions"] }
+              }
+            },
+            {
+              "name": "C2 — Scan PUNK",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"PUNK\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            },
+            {
+              "name": "C3 — Scan PUNK",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"PUNK\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            },
+            {
+              "name": "C4 — Scan PUNK",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"PUNK\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            },
+            {
+              "name": "C5 — Scan APE",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"APE\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            },
+            {
+              "name": "C6 — Scan PUNK",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"PUNK\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            },
+            {
+              "name": "C7 — Get total (expect 267 ETH)",
+              "request": {
+                "method": "GET",
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/total", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "total"] }
+              }
+            }
+          ]
+        },
+        {
+          "name": "D — Mixed discounts (298 ETH)",
+          "description": "APE x3 + PUNK x3 + MEEBIT — buy-2-get-1-free on APE, bulk on PUNK. Expected: 298 ETH",
+          "item": [
+            {
+              "name": "D1 — Create session",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "pm.collectionVariables.set('sessionId', json.sessionId);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "url": { "raw": "{{baseUrl}}/checkout/sessions", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions"] }
+              }
+            },
+            {
+              "name": "D2 — Scan APE",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"APE\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            },
+            {
+              "name": "D3 — Scan PUNK",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"PUNK\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            },
+            {
+              "name": "D4 — Scan APE",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"APE\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            },
+            {
+              "name": "D5 — Scan APE",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"APE\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            },
+            {
+              "name": "D6 — Scan MEEBIT",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"MEEBIT\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            },
+            {
+              "name": "D7 — Scan PUNK",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"PUNK\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            },
+            {
+              "name": "D8 — Scan PUNK",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"PUNK\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            },
+            {
+              "name": "D9 — Get total (expect 298 ETH)",
+              "request": {
+                "method": "GET",
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/total", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "total"] }
+              }
+            }
+          ]
+        },
+        {
+          "name": "E — AZUKI dual discount (60 ETH)",
+          "description": "AZUKI x3 — best of buy-2-get-1-free (60 ETH) vs bulk -20% (72 ETH). Expected: 60 ETH",
+          "item": [
+            {
+              "name": "E1 — Create session",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "pm.collectionVariables.set('sessionId', json.sessionId);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "url": { "raw": "{{baseUrl}}/checkout/sessions", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions"] }
+              }
+            },
+            {
+              "name": "E2 — Scan AZUKI",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"AZUKI\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            },
+            {
+              "name": "E3 — Scan AZUKI",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"AZUKI\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            },
+            {
+              "name": "E4 — Scan AZUKI",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"AZUKI\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            },
+            {
+              "name": "E5 — Get total (expect 60 ETH)",
+              "request": {
+                "method": "GET",
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/total", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "total"] }
+              }
+            }
+          ]
+        },
+        {
+          "name": "F — Remove item flow (75 ETH)",
+          "description": "Scan 2 APEs, remove 1, expect 75 ETH",
+          "item": [
+            {
+              "name": "F1 — Create session",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "pm.collectionVariables.set('sessionId', json.sessionId);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "url": { "raw": "{{baseUrl}}/checkout/sessions", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions"] }
+              }
+            },
+            {
+              "name": "F2 — Scan APE",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"APE\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            },
+            {
+              "name": "F3 — Scan APE",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"APE\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            },
+            {
+              "name": "F4 — Remove one APE",
+              "request": {
+                "method": "DELETE",
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/items/APE", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "items", "APE"] }
+              }
+            },
+            {
+              "name": "F5 — Get total (expect 75 ETH)",
+              "request": {
+                "method": "GET",
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/total", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "total"] }
+              }
+            }
+          ]
+        },
+        {
+          "name": "G — Error cases",
+          "description": "Requests that should return 4xx errors",
+          "item": [
+            {
+              "name": "G1 — 404 unknown product",
+              "request": {
+                "method": "GET",
+                "url": { "raw": "{{baseUrl}}/products/FAKE", "host": ["{{baseUrl}}"], "path": ["products", "FAKE"] }
+              }
+            },
+            {
+              "name": "G2 — 404 scan into non-existent session",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"APE\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/00000000-0000-0000-0000-000000000000/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "00000000-0000-0000-0000-000000000000", "scan"] }
+              }
+            },
+            {
+              "name": "G3 — 404 total for non-existent session",
+              "request": {
+                "method": "GET",
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/00000000-0000-0000-0000-000000000000/total", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "00000000-0000-0000-0000-000000000000", "total"] }
+              }
+            },
+            {
+              "name": "G4 — 400 scan with missing productCode",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            },
+            {
+              "name": "G5 — 400 scan with unknown extra field",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productCode\": \"APE\",\n  \"unknownField\": \"oops\"\n}", "options": { "raw": { "language": "json" } } },
+                "url": { "raw": "{{baseUrl}}/checkout/sessions/{{sessionId}}/scan", "host": ["{{baseUrl}}"], "path": ["checkout", "sessions", "{{sessionId}}", "scan"] }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
